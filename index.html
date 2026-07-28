@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>条件ボード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#16283D;
+  --ink-2:#5B7A94;
+  --paper:#EDF1F2;
+  --line:#D5DFE3;
+  --card:#FFFFFF;
+  --change:#E0A106;
+  --change-bg:#FFF7E2;
+  --change-ink:#8A6100;
+  --good:#17796B;
+  --good-bg:#E4F2EF;
+  --warn:#C4462F;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"BIZ UDPGothic","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  color:var(--ink);
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:28px 28px;
+  -webkit-text-size-adjust:100%;
+  line-height:1.6;
+}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--change);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- 共通パーツ ---------- */
+.wrap{max-width:600px;margin:0 auto;padding:16px 16px 120px}
+.wide{max-width:1500px;margin:0 auto;padding:12px 20px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--ink-2);font-weight:700}
+.muted{color:var(--ink-2)}
+.hidden{display:none!important}
+
+/* 条件スロット：変える条件はひとつだけ動く、変えない条件は固定される */
+.slot{border-radius:12px;padding:12px 14px;border:1px solid var(--line);background:#fff}
+.slot-change{border:2px solid var(--change);background:var(--change-bg);position:relative;overflow:hidden}
+.slot-change::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--change);
+}
+.slot-keep{border-left:5px solid var(--ink-2);background:#F6F8F9}
+.slot-label{font-size:12px;font-weight:700;letter-spacing:.08em;margin-bottom:4px}
+.slot-change .slot-label{color:var(--change-ink)}
+.slot-keep .slot-label{color:var(--ink-2)}
+.slot-body{font-size:17px;font-weight:700;white-space:pre-wrap;word-break:break-word}
+
+/* ---------- 児童：入口 ---------- */
+.gate{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
+.gate .card{width:100%;max-width:420px}
+.gate h1{font-size:26px;letter-spacing:.02em;margin-bottom:2px}
+.numgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}
+.numgrid button{
+  aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:#fff;
+  font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;
+}
+.numgrid button:active{background:var(--change-bg)}
+.selectrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.selectrow button{padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;font-weight:700}
+.selectrow button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ---------- 児童：ヘッダー ---------- */
+.topbar{
+  position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;
+  padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;
+}
+.topbar .unit{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar .who{font-size:12px;opacity:.8;white-space:nowrap}
+.problem{
+  background:var(--ink);color:#fff;padding:0 16px 16px;
+}
+.problem .q{font-size:19px;font-weight:700;line-height:1.5}
+.problem .qlabel{font-size:11px;letter-spacing:.18em;opacity:.65;margin-bottom:4px}
+
+/* ---------- 児童：入力 ---------- */
+.field{margin-bottom:16px}
+.field label{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.field .hint{font-size:12px;color:var(--ink-2);font-weight:400;margin-left:6px}
+.field input,.field textarea{
+  width:100%;border:2px solid var(--line);border-radius:12px;padding:14px;
+  font-size:17px;background:#fff;
+}
+.field textarea{min-height:88px;resize:vertical}
+.field-change input,.field-change textarea{border-color:var(--change);background:var(--change-bg)}
+.field input:focus,.field textarea:focus{border-color:var(--ink)}
+details.optional{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;background:#fff}
+details.optional summary{font-weight:700;font-size:14px;color:var(--ink-2);cursor:pointer}
+details.optional textarea{margin-top:10px}
+
+.bigbtn{
+  position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,var(--paper) 70%,transparent);
+}
+.bigbtn button{
+  width:100%;max-width:568px;margin:0 auto;display:block;
+  background:var(--ink);color:#fff;border-radius:14px;padding:18px;
+  font-size:18px;font-weight:700;
+}
+.bigbtn button:disabled{background:var(--ink-2);opacity:.6}
+.bigbtn.sent button{background:var(--good)}
+
+.notice{
+  border-radius:12px;padding:14px 16px;font-weight:700;
+  background:var(--good-bg);border:1px solid var(--good);color:var(--good);
+}
+.waitscreen{text-align:center;padding:56px 20px}
+.waitscreen .mark{
+  width:64px;height:64px;margin:0 auto 18px;border-radius:50%;
+  border:4px solid var(--line);border-top-color:var(--change);
+  animation:spin 1.4s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.waitscreen h2{font-size:22px;margin-bottom:6px}
+.lookup{text-align:center;padding:48px 20px}
+.lookup .arrow{font-size:52px;line-height:1;color:var(--change);animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.lookup h2{font-size:24px;margin:14px 0 6px}
+
+.matelist{display:flex;flex-direction:column;gap:8px}
+.mate{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+.mate .n{font-size:12px;color:var(--ink-2);font-weight:700;margin-bottom:3px}
+.mate .c{font-weight:700;color:var(--change-ink)}
+.mate .k{font-size:13px;color:var(--ink-2);white-space:pre-wrap}
+
+.judgerow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.judgerow button{
+  border:2px solid var(--line);border-radius:12px;background:#fff;padding:14px 6px;
+  font-weight:700;font-size:15px;
+}
+.judgerow button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+
+/* ---------- 教師 ---------- */
+.tbar{
+  position:sticky;top:0;z-index:30;background:var(--ink);color:#fff;
+  padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+}
+.tbar select{background:#24405e;color:#fff;border:1px solid #3d5b7a;border-radius:8px;padding:8px 10px;font-weight:700}
+.tbar .sp{flex:1}
+.tbar button{border:1px solid #3d5b7a;background:#24405e;color:#fff;border-radius:8px;padding:8px 14px;font-weight:700}
+.tbar button.on{background:var(--change);border-color:var(--change);color:#3b2a00}
+.phasebar{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px;background:#0f1e2e}
+.phasebar button{
+  border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;
+  background:#22374b;color:#c8d6e2;border:1px solid #33506b;
+}
+.phasebar button[aria-current="true"]{background:var(--change);color:#3b2a00;border-color:var(--change)}
+
+.proj h2{font-size:17px;letter-spacing:.12em;color:var(--ink-2);margin:22px 0 12px}
+.counter{display:flex;align-items:baseline;gap:10px;margin:18px 0 8px}
+.counter .big{font-size:82px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.counter .of{font-size:22px;color:var(--ink-2);font-weight:700}
+
+.namegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px}
+.namechip{
+  border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 6px;
+  text-align:center;font-size:18px;font-weight:700;color:var(--ink-2);
+}
+.namechip.in{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* 変える条件のまとまり — 同じ考えが積み上がる */
+.stackgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:16px}
+.condcard{
+  background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:16px;
+  display:flex;gap:16px;align-items:flex-start;text-align:left;width:100%;
+  transition:border-color .15s,background .15s;
+}
+.condcard:hover{border-color:var(--change)}
+.condcard .cnt{
+  font-size:58px;font-weight:700;line-height:.95;font-variant-numeric:tabular-nums;
+  color:var(--change);min-width:80px;
+}
+.condcard .cnt small{display:block;font-size:11px;color:var(--ink-2);letter-spacing:.1em}
+.condcard .txt{font-size:32px;font-weight:700;word-break:break-word;line-height:1.35}
+.condcard .who{font-size:14px;color:var(--ink-2);margin-top:6px;line-height:1.5}
+.condcard[aria-pressed="true"]{border-color:var(--good);background:var(--good-bg)}
+.condcard[aria-pressed="true"] .cnt{color:var(--good)}
+.condcard[aria-pressed="true"]::after{content:"確定";color:var(--good);font-weight:700;font-size:13px;margin-left:auto}
+
+.groupgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px}
+.gcard{
+  background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:16px;
+  text-align:left;width:100%;position:relative;
+}
+.gcard[aria-pressed="true"]{border-color:var(--change);box-shadow:0 0 0 4px var(--change-bg)}
+.gcard[aria-pressed="true"] .star{opacity:1}
+.gcard .star{position:absolute;top:12px;right:14px;font-size:22px;opacity:.15}
+.gcard .gname{font-size:13px;letter-spacing:.1em;color:var(--ink-2);font-weight:700;margin-bottom:10px}
+.gcard .row{margin-top:8px}
+.gcard .rl{font-size:13px;letter-spacing:.1em;color:var(--ink-2);font-weight:700}
+.gcard .rv{font-size:20px;font-weight:700;white-space:pre-wrap;word-break:break-word}
+.gcard .rv.c{color:var(--change-ink);font-size:26px}
+.roundtag{
+  display:inline-block;background:var(--ink);color:#fff;border-radius:6px;
+  padding:2px 8px;font-size:12px;font-weight:700;margin-bottom:8px;
+}
+
+.revlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.rev{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.rev .h{font-size:12px;color:var(--ink-2);font-weight:700;display:flex;gap:8px;align-items:center}
+.rev .j{border-radius:5px;padding:1px 7px;font-size:11px;background:#F6F8F9;border:1px solid var(--line)}
+.rev .n{font-size:20px;font-weight:700;margin-top:5px}
+
+.setup{max-width:560px;margin:40px auto;padding:0 20px}
+.setup .field select{width:100%;border:2px solid var(--line);border-radius:12px;padding:13px;background:#fff;font-size:16px}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:80;
+  background:var(--ink);color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;
+  box-shadow:0 8px 26px rgba(0,0,0,.24);
+}
+.empty{color:var(--ink-2);padding:26px;text-align:center;border:1px dashed var(--line);border-radius:12px;background:#fff}
+@media(max-width:1100px){
+  .condcard .txt{font-size:24px}
+  .condcard .cnt{font-size:44px}
+  .gcard .rv.c{font-size:21px}
+  .gcard .rv{font-size:17px}
+}
+@media(max-width:640px){
+  .phasebar{overflow-x:auto;flex-wrap:nowrap}
+  .counter .big{font-size:48px}
+  .namechip{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var ROLE = '<?= role ?>';
+
+/* ================= 通信 ================= */
+function call(fn, args){
+  return new Promise(function(res, rej){
+    if(typeof google === 'undefined' || !google.script){ rej(new Error('offline')); return; }
+    google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn].apply(null, args||[]);
+  });
+}
+var mem = {};
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ if(v===undefined) return mem[k]; mem[k]=v; } }
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function el(id){ return document.getElementById(id); }
+function toast(msg){
+  var t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t); setTimeout(function(){ t.remove(); },1800);
+}
+
+/* ================= 言葉づかい ================= */
+var PHASE_LABEL = {
+  wait:'待機', personal:'一人で考える', confirm:'変える条件の確認', group:'班で計画',
+  share:'全体で共有', experiment:'実験', review:'見直し', done:'終わり'
+};
+function labels(s){
+  if(!s) return {};
+  if(s.type === 'inquiry'){
+    return { change:'確かめたい予想', keep:'そう考えたわけ', method:'やり方', expect:'結果の見通し',
+             personalTitle:'どれを確かめたい？', groupTitle:'班で見通しを立てよう' };
+  }
+  return s.control
+    ? { change:'変える条件', keep:'変えない条件', method:'方法', expect:'結果の見通し',
+        personalTitle:'一人で条件を考えよう', groupTitle:'班で計画を練り上げよう' }
+    : { change:'調べること', keep:'気をつけること', method:'方法', expect:'結果の見通し',
+        personalTitle:'一人で考えよう', groupTitle:'班で計画を練り上げよう' };
+}
+
+/* ================= 児童 ================= */
+var S = { classId:store('classId')||'', no:Number(store('no')||0), name:'', group:'', state:null, sent:false, timer:null };
+
+function studentBoot(){
+  if(!S.classId || !S.no){ return gate(); }
+  call('api_roster',[S.classId]).then(function(r){
+    var me = r.filter(function(p){ return p.no===S.no; })[0];
+    if(!me){ store('classId',''); store('no',''); return gate(); }
+    S.name = me.name; S.group = me.group;
+    poll(); S.timer = setInterval(poll, 4000);
+  }).catch(function(){ gate(); });
+}
+
+function gate(){
+  call('api_classes',[]).then(function(classes){
+    el('app').innerHTML =
+      '<div class="gate"><div class="card">'+
+      '<div class="eyebrow">じょうけんボード</div>'+
+      '<h1>じぶんをえらぶ</h1>'+
+      '<p class="muted" style="font-size:14px">つぎからは自動で開きます。</p>'+
+      '<div style="margin-top:18px"><div class="eyebrow">がっきゅう</div>'+
+      '<div class="selectrow" id="cls">'+ classes.map(function(c){
+        return '<button data-c="'+esc(c)+'" aria-pressed="'+(c===S.classId)+'">'+esc(c)+'</button>'; }).join('') +
+      '</div></div>'+
+      '<div style="margin-top:18px"><div class="eyebrow">ばんごう</div><div class="numgrid" id="nums"></div></div>'+
+      '</div></div>';
+    el('cls').addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      S.classId = b.dataset.c;
+      [].forEach.call(el('cls').children, function(x){ x.setAttribute('aria-pressed', x===b); });
+      drawNums();
+    });
+    if(S.classId) drawNums();
+  }).catch(function(){
+    el('app').innerHTML = '<div class="gate"><div class="card"><h1>つながりません</h1>'+
+      '<p class="muted">先生に伝えてください。</p></div></div>';
+  });
+}
+
+function drawNums(){
+  call('api_roster',[S.classId]).then(function(r){
+    el('nums').innerHTML = r.map(function(p){
+      return '<button data-no="'+p.no+'">'+p.no+'</button>'; }).join('');
+    el('nums').onclick = function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      S.no = Number(b.dataset.no);
+      store('classId', S.classId); store('no', String(S.no));
+      studentBoot();
+    };
+  });
+}
+
+function poll(){
+  call('api_state',[S.classId, S.no]).then(function(st){
+    var changed = !S.state || !st.session || !S.state.session ||
+      S.state.session.phase !== st.session.phase || S.state.session.round !== st.session.round ||
+      S.state.session.id !== st.session.id;
+    S.state = st;
+    if(changed){ S.sent = false; renderStudent(); }
+  }).catch(function(){});
+}
+
+function shell(inner, s){
+  var L = labels(s);
+  return '<div class="topbar"><div class="unit">'+esc(s?s.unit:'')+'</div>'+
+    '<div class="who">'+esc(S.classId)+' '+S.no+'　'+esc(S.name)+'　'+(S.group?esc(S.group)+'班':'')+'</div></div>'+
+    (s && s.problem ? '<div class="problem"><div class="qlabel">もんだい</div><div class="q">'+esc(s.problem)+'</div></div>' : '')+
+    '<div class="wrap">'+inner+'</div>';
+}
+
+function renderStudent(){
+  var st = S.state, s = st && st.session;
+  if(!s){ el('app').innerHTML = '<div class="waitscreen"><div class="mark"></div><h2>じゅんび中です</h2><p class="muted">先生が始めるのを待ってね。</p></div>'; return; }
+  var L = labels(s), body = '';
+
+  if(s.phase === 'wait'){
+    body = '<div class="waitscreen"><div class="mark"></div><h2>まっててね</h2><p class="muted">先生の合図でつぎに進みます。</p></div>';
+  }
+
+  else if(s.phase === 'personal'){
+    var m = st.mine || {};
+    body =
+      '<div class="card">'+
+        '<div class="eyebrow">一人で考える</div>'+
+        '<h2 style="font-size:21px;margin:2px 0 16px">'+esc(L.personalTitle)+'</h2>'+
+        '<div class="field field-change"><label>'+esc(L.change)+'<span class="hint">ひとつだけ</span></label>'+
+          '<input id="f_change" value="'+esc(m.change||'')+'" placeholder="例：水の温度"></div>'+
+        '<div class="field"><label>'+esc(L.keep)+'<span class="hint">いくつでも</span></label>'+
+          '<textarea id="f_keep" placeholder="例：水の量&#10;まぜる回数">'+esc(m.keep||'')+'</textarea></div>'+
+        '<details class="optional"'+(m.method?' open':'')+'><summary>できる人は：'+esc(L.method)+'も書いてみよう</summary>'+
+          '<textarea id="f_method" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;font-size:16px" placeholder="どんなじゅんばんでやる？">'+esc(m.method||'')+'</textarea></details>'+
+      '</div>'+
+      (st.mine ? '<div class="notice" style="margin-top:14px">送信ずみ。直したら、もう一度送れます。</div>' : '')+
+      '<div class="bigbtn"><button id="go">送る</button></div>';
+  }
+
+  else if(s.phase === 'confirm'){
+    body = '<div class="lookup"><div class="arrow">&#9650;</div><h2>前の画面を見よう</h2>'+
+      '<p class="muted">みんなの'+esc(L.change)+'が出ています。</p></div>'+
+      (st.confirmed.length ? '<div class="stack">'+ st.confirmed.map(function(c){
+        return '<div class="slot slot-change"><div class="slot-label">クラスで決めた'+esc(L.change)+'</div><div class="slot-body">'+esc(c)+'</div></div>'; }).join('') +'</div>' : '');
+  }
+
+  else if(s.phase === 'group'){
+    var plan = st.groupPlans.filter(function(g){ return g.round === s.round; })[0] || {};
+    var prev = st.groupPlans.filter(function(g){ return g.round === s.round - 1; })[0];
+    body =
+      (st.confirmed.length ? '<div class="stack" style="margin-bottom:14px">'+ st.confirmed.map(function(c){
+        return '<div class="slot slot-change"><div class="slot-label">クラスで決めた'+esc(L.change)+'</div><div class="slot-body">'+esc(c)+'</div></div>'; }).join('') +'</div>' : '')+
+      (prev ? '<div class="card" style="margin-bottom:14px;background:#F6F8F9">'+
+        '<div class="eyebrow">まえの案（第'+prev.round+'案）</div>'+
+        '<div style="margin-top:6px;font-size:15px;white-space:pre-wrap">'+esc([prev.change,prev.keep,prev.method,prev.expect].filter(Boolean).join('\n'))+'</div></div>' : '')+
+      '<div class="card">'+
+        '<div class="eyebrow">班で　第'+s.round+'案</div>'+
+        '<h2 style="font-size:21px;margin:2px 0 14px">'+esc(L.groupTitle)+'</h2>'+
+        '<div class="field field-change"><label>'+esc(L.change)+'</label>'+
+          '<input id="g_change" value="'+esc(plan.change||(st.confirmed[0]||''))+'"></div>'+
+        '<div class="field"><label>'+esc(L.keep)+'</label>'+
+          '<textarea id="g_keep">'+esc(plan.keep||'')+'</textarea></div>'+
+        '<div class="field"><label>'+esc(L.method)+'</label>'+
+          '<textarea id="g_method">'+esc(plan.method||'')+'</textarea></div>'+
+        '<div class="field"><label>'+esc(L.expect)+'<span class="hint">どうなりそう？</span></label>'+
+          '<textarea id="g_expect">'+esc(plan.expect||'')+'</textarea></div>'+
+      '</div>'+
+      '<div class="card" style="margin-top:14px">'+
+        '<div class="eyebrow">班のみんなの考え</div>'+
+        (st.mates.length ? '<div class="matelist" style="margin-top:10px">'+ st.mates.map(function(m){
+          return '<div class="mate"><div class="n">'+esc(m.name)+'</div>'+
+                 '<div class="c">'+esc(m.change||'（なし）')+'</div>'+
+                 (m.keep?'<div class="k">'+esc(m.keep)+'</div>':'')+'</div>'; }).join('') +'</div>'
+          : '<div class="empty" style="margin-top:10px">まだ出ていません</div>')+
+      '</div>'+
+      '<div class="bigbtn"><button id="go">班の案を送る</button></div>';
+  }
+
+  else if(s.phase === 'share'){
+    var mine = st.groupPlans.slice().sort(function(a,b){ return b.round-a.round; })[0];
+    body = '<div class="lookup"><div class="arrow">&#9650;</div><h2>前の画面を見よう</h2>'+
+      '<p class="muted">ほかの班の計画が出ています。</p></div>'+
+      (mine ? '<div class="card"><div class="eyebrow">うちの班の第'+mine.round+'案</div>'+
+        '<div class="stack" style="margin-top:10px">'+
+          '<div class="slot slot-change"><div class="slot-label">'+esc(L.change)+'</div><div class="slot-body">'+esc(mine.change)+'</div></div>'+
+          (mine.keep?'<div class="slot slot-keep"><div class="slot-label">'+esc(L.keep)+'</div><div class="slot-body">'+esc(mine.keep)+'</div></div>':'')+
+        '</div></div>' : '');
+  }
+
+  else if(s.phase === 'experiment'){
+    var cur = st.groupPlans.slice().sort(function(a,b){ return b.round-a.round; })[0];
+    body = '<div class="card"><div class="eyebrow">じっけん中　第'+(cur?cur.round:s.round)+'案</div>'+
+      '<h2 style="font-size:21px;margin:2px 0 14px">この計画どおりにやろう</h2>'+
+      (cur ? '<div class="stack">'+
+        '<div class="slot slot-change"><div class="slot-label">'+esc(L.change)+'</div><div class="slot-body">'+esc(cur.change)+'</div></div>'+
+        (cur.keep?'<div class="slot slot-keep"><div class="slot-label">'+esc(L.keep)+'</div><div class="slot-body">'+esc(cur.keep)+'</div></div>':'')+
+        (cur.method?'<div class="slot"><div class="slot-label muted">'+esc(L.method)+'</div><div class="slot-body">'+esc(cur.method)+'</div></div>':'')+
+        (cur.expect?'<div class="slot"><div class="slot-label muted">'+esc(L.expect)+'</div><div class="slot-body">'+esc(cur.expect)+'</div></div>':'')+
+      '</div>' : '<div class="empty">班の計画がまだありません</div>')+
+      '</div>';
+  }
+
+  else if(s.phase === 'review'){
+    body =
+      '<div class="card">'+
+        '<div class="eyebrow">見直し　第'+s.round+'回</div>'+
+        '<h2 style="font-size:21px;margin:2px 0 16px">やってみて、どうだった？</h2>'+
+        '<div class="field"><label>予想は…</label>'+
+          '<div class="judgerow" id="judge">'+
+            '<button data-v="合っていた" aria-pressed="false">合っていた</button>'+
+            '<button data-v="ちがった" aria-pressed="false">ちがった</button>'+
+            '<button data-v="どちらとも" aria-pressed="false">どちらとも</button>'+
+          '</div></div>'+
+        '<div class="field field-change"><label>つぎに何を確かめたい？<span class="hint">一行でOK</span></label>'+
+          '<input id="r_next" placeholder="例：川を分けたらどうなるか"></div>'+
+      '</div>'+
+      '<div class="bigbtn"><button id="go">送る</button></div>';
+  }
+
+  else { body = '<div class="waitscreen"><h2>おつかれさま</h2><p class="muted">今日の学習はここまでです。</p></div>'; }
+
+  el('app').innerHTML = shell(body, s);
+  bindStudent(s);
+}
+
+function bindStudent(s){
+  var go = el('go'); if(!go) return;
+  if(s.phase === 'review'){
+    var j = el('judge'); var picked = '';
+    j.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      picked = b.dataset.v;
+      [].forEach.call(j.children, function(x){ x.setAttribute('aria-pressed', x===b); });
+    });
+    go.onclick = function(){
+      if(!picked){ toast('予想の結果をえらんでね'); return; }
+      go.disabled = true;
+      call('api_submitReview',[{ sessionId:s.id, classId:S.classId, no:S.no, name:S.name, group:S.group,
+        round:s.round, judge:picked, next:el('r_next').value.trim() }])
+        .then(done).catch(fail(go));
+    };
+    return;
+  }
+  if(s.phase === 'personal'){
+    go.onclick = function(){
+      var c = el('f_change').value.trim();
+      if(!c){ toast('ひとつ書いてね'); el('f_change').focus(); return; }
+      go.disabled = true;
+      call('api_submitPersonal',[{ sessionId:s.id, classId:S.classId, no:S.no, name:S.name, group:S.group,
+        change:c, keep:el('f_keep').value.trim(), method:(el('f_method')||{}).value||'' }])
+        .then(done).catch(fail(go));
+    };
+    return;
+  }
+  if(s.phase === 'group'){
+    go.onclick = function(){
+      go.disabled = true;
+      call('api_submitGroup',[{ sessionId:s.id, classId:S.classId, group:S.group, round:s.round,
+        change:el('g_change').value.trim(), keep:el('g_keep').value.trim(),
+        method:el('g_method').value.trim(), expect:el('g_expect').value.trim(), by:S.name }])
+        .then(done).catch(fail(go));
+    };
+  }
+}
+function done(){
+  var w = document.querySelector('.bigbtn');
+  if(w){ w.classList.add('sent'); w.querySelector('button').textContent = '送りました'; w.querySelector('button').disabled = true; }
+  toast('送りました');
+  setTimeout(poll, 600);
+}
+function fail(btn){ return function(){ btn.disabled=false; toast('送れませんでした。もう一度おしてね'); }; }
+
+/* ================= 教師 ================= */
+var T = { classId:store('t_class')||'', feed:null, timer:null };
+
+function teacherBoot(){
+  call('api_classes',[]).then(function(cs){
+    if(!cs.length){ el('app').innerHTML = '<div class="setup"><div class="card"><h2>名簿がありません</h2><p class="muted">スプレッドシートの「名簿」に、学級・番号・氏名・班を入れてください。</p></div></div>'; return; }
+    if(!T.classId) T.classId = cs[0];
+    T.classes = cs;
+    tick(); T.timer = setInterval(tick, 3000);
+  });
+}
+function tick(){ call('api_feed',[T.classId]).then(function(f){ T.feed=f; renderTeacher(); }).catch(function(){}); }
+
+function renderTeacher(){
+  var f = T.feed, s = f && f.session;
+  var head =
+    '<div class="tbar">'+
+      '<select id="t_class">'+ T.classes.map(function(c){ return '<option'+(c===T.classId?' selected':'')+'>'+esc(c)+'</option>'; }).join('') +'</select>'+
+      '<strong style="font-size:16px">'+esc(s?s.unit:'（単元なし）')+'</strong>'+
+      (s?'<span style="opacity:.7;font-size:13px">第'+s.round+'案／周</span>':'')+
+      '<span class="sp"></span>'+
+      (s?'<button id="t_next">次の周へ</button>':'')+
+      '<button id="t_new">単元を作る</button>'+
+      (s?'<button id="t_rec">見取りシート</button>':'')+
+    '</div>';
+
+  if(!s){ el('app').innerHTML = head + '<div class="setup">'+ newSessionForm() +'</div>'; bindTeacherBar(); return; }
+
+  var phases = ['wait','personal','confirm','group','share','experiment','review','done'];
+  head += '<div class="phasebar">'+ phases.map(function(p){
+    return '<button data-p="'+p+'" aria-current="'+(p===s.phase)+'">'+PHASE_LABEL[p]+'</button>'; }).join('') +'</div>';
+
+  el('app').innerHTML = head + '<div class="wide proj">'+ projection(f, s) +'</div>';
+  bindTeacherBar();
+  document.querySelector('.phasebar').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    call('api_setPhase',[T.classId, b.dataset.p, null]).then(tick);
+  });
+
+  var sg = document.querySelector('#stackgrid');
+  if(sg) sg.addEventListener('click', function(e){
+    var b = e.target.closest('.condcard'); if(!b) return;
+    var on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', on);
+    call('api_confirm',[s.id, b.dataset.text, on]).then(tick);
+  });
+  var gg = document.querySelector('#groupgrid');
+  if(gg) gg.addEventListener('click', function(e){
+    var b = e.target.closest('.gcard'); if(!b) return;
+    var on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', on);
+    call('api_highlight',[s.id, b.dataset.g, on]).then(tick);
+  });
+}
+
+function projection(f, s){
+  var L = labels(s);
+  if(s.phase === 'personal'){
+    var got = {}; f.personal.forEach(function(p){ got[p.no]=1; });
+    return '<div class="counter"><span class="big">'+f.personal.length+'</span><span class="of">/ '+f.total+' 人</span></div>'+
+      '<h2>ていしゅつ</h2>'+
+      '<div class="namegrid">'+ f.roster.map(function(m){
+        return '<div class="namechip'+(got[m.no]?' in':'')+'">'+esc(m.name)+'</div>'; }).join('') +'</div>';
+  }
+  if(s.phase === 'confirm'){
+    if(!f.grouped.length) return '<div class="empty">まだ出ていません</div>';
+    var conf = {}; f.confirmed.forEach(function(c){ conf[c]=1; });
+    return '<h2>みんなの'+esc(L.change)+'　—　おなじ考えはまとめてあります。クリックでクラスの'+esc(L.change)+'に決まります</h2>'+
+      '<div class="stackgrid" id="stackgrid">'+ f.grouped.map(function(g){
+        return '<button class="condcard" data-text="'+esc(g.text)+'" aria-pressed="'+(conf[g.text]?'true':'false')+'">'+
+          '<span class="cnt">'+g.count+'<small>にん</small></span>'+
+          '<span><span class="txt">'+esc(g.text)+'</span>'+
+          '<span class="who">'+esc(g.who.join('、'))+'</span></span></button>'; }).join('') +'</div>';
+  }
+  if(s.phase === 'group'){
+    var byG = {}; f.groups.forEach(function(g){ if(g.round===s.round) byG[g.group]=g; });
+    var all = {}; f.roster.forEach(function(m){ if(m.group) all[m.group]=1; });
+    var keys = Object.keys(all).sort();
+    return '<div class="counter"><span class="big">'+Object.keys(byG).length+'</span><span class="of">/ '+keys.length+' 班</span></div>'+
+      '<h2>第'+s.round+'案の入力</h2>'+
+      '<div class="namegrid">'+ keys.map(function(k){
+        return '<div class="namechip'+(byG[k]?' in':'')+'">'+esc(k)+'班</div>'; }).join('') +'</div>';
+  }
+  if(s.phase === 'share'){
+    var cur = f.groups.filter(function(g){ return g.round===s.round; });
+    if(!cur.length) return '<div class="empty">まだ出ていません</div>';
+    var hi = {}; f.highlights.forEach(function(h){ hi[h]=1; });
+    return '<h2>第'+s.round+'案　—　クリックで「ここがいいね」の印がつきます</h2>'+
+      '<div class="groupgrid" id="groupgrid">'+ cur.sort(function(a,b){ return String(a.group).localeCompare(String(b.group)); }).map(function(g){
+        return '<button class="gcard" data-g="'+esc(g.group)+'" aria-pressed="'+(hi[g.group]?'true':'false')+'">'+
+          '<span class="star">&#9733;</span>'+
+          '<div class="gname">'+esc(g.group)+'班</div>'+
+          '<div class="row"><div class="rl">'+esc(L.change)+'</div><div class="rv c">'+esc(g.change||'—')+'</div></div>'+
+          (g.keep?'<div class="row"><div class="rl">'+esc(L.keep)+'</div><div class="rv">'+esc(g.keep)+'</div></div>':'')+
+          (g.method?'<div class="row"><div class="rl">'+esc(L.method)+'</div><div class="rv">'+esc(g.method)+'</div></div>':'')+
+          (g.expect?'<div class="row"><div class="rl">'+esc(L.expect)+'</div><div class="rv">'+esc(g.expect)+'</div></div>':'')+
+        '</button>'; }).join('') +'</div>';
+  }
+  if(s.phase === 'experiment'){
+    var cur2 = f.groups.filter(function(g){ return g.round===s.round; });
+    return '<h2>実験中　—　各班の計画</h2>'+
+      '<div class="groupgrid">'+ cur2.map(function(g){
+        return '<div class="gcard"><div class="gname">'+esc(g.group)+'班</div>'+
+          '<div class="row"><div class="rl">'+esc(L.change)+'</div><div class="rv c">'+esc(g.change||'—')+'</div></div>'+
+          (g.keep?'<div class="row"><div class="rl">'+esc(L.keep)+'</div><div class="rv">'+esc(g.keep)+'</div></div>':'')+
+        '</div>'; }).join('') +'</div>';
+  }
+  if(s.phase === 'review'){
+    var rs = f.reviews.filter(function(r){ return r.round===s.round; });
+    return '<div class="counter"><span class="big">'+rs.length+'</span><span class="of">/ '+f.total+' 人</span></div>'+
+      '<h2>見直し　第'+s.round+'回</h2>'+
+      (rs.length ? '<div class="revlist">'+ rs.map(function(r){
+        return '<div class="rev"><div class="h">'+esc(r.name)+'<span class="j">'+esc(r.judge)+'</span></div>'+
+          '<div class="n">'+esc(r.next||'—')+'</div></div>'; }).join('') +'</div>' : '<div class="empty">まだ出ていません</div>');
+  }
+  if(s.phase === 'done'){
+    var rounds = {}; f.groups.forEach(function(g){ rounds[g.round]=1; });
+    return '<h2>計画の変わりかた</h2>'+
+      Object.keys(rounds).sort().map(function(rd){
+        return '<div style="margin-bottom:22px"><span class="roundtag">第'+rd+'案</span>'+
+          '<div class="groupgrid">'+ f.groups.filter(function(g){ return String(g.round)===rd; }).map(function(g){
+            return '<div class="gcard"><div class="gname">'+esc(g.group)+'班</div>'+
+              '<div class="row"><div class="rv c">'+esc(g.change||'—')+'</div></div>'+
+              (g.method?'<div class="row"><div class="rv" style="font-size:14px;font-weight:400">'+esc(g.method)+'</div></div>':'')+
+            '</div>'; }).join('') +'</div></div>'; }).join('');
+  }
+  return '<div class="empty">「'+PHASE_LABEL[s.phase]+'」— 児童の画面は待機中です</div>';
+}
+
+function newSessionForm(){
+  return '<div class="card"><h2 style="font-size:20px;margin-bottom:4px">単元をつくる</h2>'+
+    '<p class="muted" style="font-size:14px;margin-bottom:16px">1回つくれば、フェーズを切り替えて何時間でも使えます。</p>'+
+    '<div class="field"><label>単元名</label><input id="n_unit" placeholder="物の溶け方"></div>'+
+    '<div class="field"><label>問題</label><input id="n_problem" placeholder="水にとける量を増やすには、どうすればよいだろうか"></div>'+
+    '<div class="field"><label>型</label><select id="n_type">'+
+      '<option value="plan">計画を練り上げる（実践1型）</option>'+
+      '<option value="inquiry">過程を繰り返す（実践2型）</option></select></div>'+
+    '<div class="field"><label>条件制御</label><select id="n_control">'+
+      '<option value="1">あり（変える条件・変えない条件）</option>'+
+      '<option value="0">なし（調べること・気をつけること）</option></select></div>'+
+    '<div class="bigbtn" style="position:static;background:none;padding:0"><button id="n_go">この単元を始める</button></div></div>';
+}
+
+function bindTeacherBar(){
+  var sel = el('t_class');
+  if(sel) sel.onchange = function(){ T.classId = sel.value; store('t_class', T.classId); tick(); };
+  var nw = el('t_new');
+  if(nw) nw.onclick = function(){
+    el('app').innerHTML = document.querySelector('.tbar').outerHTML + '<div class="setup">'+ newSessionForm() +'</div>';
+    bindTeacherBar();
+  };
+  var go = el('n_go');
+  if(go) go.onclick = function(){
+    var u = el('n_unit').value.trim();
+    if(!u){ toast('単元名を入れてください'); return; }
+    go.disabled = true;
+    call('api_createSession',[{ classId:T.classId, unit:u, problem:el('n_problem').value.trim(),
+      type:el('n_type').value, control:el('n_control').value === '1' }]).then(function(){ tick(); });
+  };
+  var nx = el('t_next');
+  if(nx) nx.onclick = function(){
+    var s = T.feed.session;
+    call('api_setPhase',[T.classId, 'group', s.round+1]).then(tick);
+  };
+  var rc = el('t_rec');
+  if(rc) rc.onclick = function(){
+    rc.disabled = true;
+    call('api_buildRecord',[T.classId]).then(function(r){ rc.disabled=false; toast(r.message); });
+  };
+}
+
+/* ================= 起動 ================= */
+if(ROLE === 'teacher') teacherBoot(); else studentBoot();
+</script>
+</body>
+</html>
